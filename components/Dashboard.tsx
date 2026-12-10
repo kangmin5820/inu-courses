@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import {
   Bar, BarChart, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -8,6 +9,7 @@ import {
 import { fetchAllCourses } from "../lib/supabase";
 import type { Course } from "../lib/types";
 import * as A from "../lib/analytics";
+import { useTimetable } from "../lib/timetable";
 
 const ACCENT = "#0e5a43";
 const INK = "#111111";
@@ -132,7 +134,9 @@ function Section({ no, id, title, children }: { no: string; id: string; title: s
 type SortKey = "course_name" | "professor" | "credits" | "capacity" | "enrolled" | "rate";
 const PAGE = 15;
 
-function DetailTable({ rows }: { rows: Course[] }) {
+type TT = ReturnType<typeof useTimetable>;
+function DetailTable({ rows, tt }: { rows: Course[]; tt: TT }) {
+  const [note, setNote] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "enrolled", dir: -1 });
   const [page, setPage] = useState(0);
@@ -157,6 +161,7 @@ function DetailTable({ rows }: { rows: Course[] }) {
 
   return (
     <>
+      {note && <p className="tt-note" role="status" style={{ margin: "0 0 10px" }}>{note} <Link href="/timetable" className="linkbtn">시간표 보기</Link></p>}
       <div className="toolbar">
         <input aria-label="강좌 검색" placeholder="교과목명, 담당교수, 학수번호, 학과로 검색" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="num">{list.length.toLocaleString()}개 강좌</span>
@@ -173,7 +178,7 @@ function DetailTable({ rows }: { rows: Course[] }) {
             <thead>
               <tr>
                 <th>학과(부)</th><th>이수구분</th>{th("course_name", "교과목명")}{th("professor", "담당교수")}
-                {th("credits", "학점", true)}<th>시간표</th>{th("capacity", "정원", true)}{th("enrolled", "수강", true)}{th("rate", "수강율", true)}
+                {th("credits", "학점", true)}<th>시간표</th>{th("capacity", "정원", true)}{th("enrolled", "수강", true)}{th("rate", "수강율", true)}<th>시간표</th>
               </tr>
             </thead>
             <tbody>
@@ -190,6 +195,11 @@ function DetailTable({ rows }: { rows: Course[] }) {
                     <td className="r num">{r.capacity}</td>
                     <td className="r num">{r.enrolled}</td>
                     <td className={`r num${rate >= 100 ? " hi" : ""}`}>{rate}%<div className="bar"><i style={{ width: `${Math.min(rate, 100)}%` }} /></div></td>
+                    <td>
+                      {tt.has(r.seq)
+                        ? <button className="linkbtn" onClick={() => { tt.remove(r.seq); setNote(null); }}>담음 · 빼기</button>
+                        : <button className="linkbtn" onClick={() => { const x = tt.add(r); setNote(x.ok ? `‘${r.course_name}’을 내 시간표에 담았어요.` : (x.reason === "same" ? `‘${r.course_name}’은 이미 다른 분반을 담았어요.` : `‘${r.course_name}’은 ‘${x.with?.course_name}’과 시간이 겹쳐서 담을 수 없어요.`)); }}>담기</button>}
+                    </td>
                   </tr>
                 );
               })}
@@ -262,6 +272,7 @@ export default function Dashboard() {
     open: false, loading: false, md: "", error: null, scope: "", model: "",
   });
 
+  const tt = useTimetable(all);
   const load = useCallback(() => {
     setError(null); setAll(null);
     fetchAllCourses().then(setAll).catch((e: Error) => setError(e.message));
@@ -353,7 +364,7 @@ export default function Dashboard() {
         <header className="topbar">
           <button className="menu-btn" onClick={() => setMenu(true)}>대학·학과 선택</button>
           <nav className="topnav" aria-label="섹션 이동">
-            <a href="#summary">요약</a><a href="#structure">구성</a><a href="#schedule">시간표</a><a href="#detail">상세 강좌</a>
+            <a href="#summary">요약</a><a href="#structure">구성</a><a href="#detail">상세 강좌</a><Link href="/timetable">시간표 만들기{tt.picked.length ? ` (${tt.picked.length})` : ""}</Link>
           </nav>
           <button className="cta" disabled={!all || !rows.length} onClick={runAi}>AI 강의 분석</button>
         </header>
@@ -435,7 +446,7 @@ export default function Dashboard() {
               </Section>
 
               <Section no="05" id="detail" title="상세 강좌 정보">
-                <DetailTable rows={rows} />
+                <DetailTable rows={rows} tt={tt} />
               </Section>
             </>
           )}
