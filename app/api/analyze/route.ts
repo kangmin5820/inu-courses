@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   if (!key) {
     return NextResponse.json({ error: "서버에 GEMINI_API_KEY가 설정되어 있지 않습니다." }, { status: 500 });
   }
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 
   let stats: unknown;
   try {
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
 
   const prompt = `당신은 대학 교육과정 데이터 분석가입니다. 아래는 인천대학교 2026학년도 2학기 종합강의시간표에서 "${(stats as { scope?: string }).scope}" 범위를 집계한 JSON입니다.
 이 데이터만 근거로 한국어 마크다운 보고서를 작성하세요. 없는 수치를 지어내지 마세요.
+지표 정의: avgRate=강좌별 수강율(수강인원/정원)의 평균(%), nativeRate=원어강의(외국어로 진행되는 강의) 비율(%, 원격수업과 무관), enrolled=수강인원, byStartHour=수업 시작 시각별 강좌 수. 본문에는 JSON 필드명(영문 키)을 그대로 쓰지 말고 자연스러운 한국어로 풀어 쓰세요.
 
 보고서 구성:
 # (범위) 강의 현황 분석

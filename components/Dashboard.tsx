@@ -119,6 +119,9 @@ function DetailTable({ rows }: { rows: Course[] }) {
   );
 }
 
+/** CommonMark는 "**강조**한글"처럼 닫는 ** 바로 뒤에 한글이 붙으면 강조로 인식하지 못한다. 화면 표시용으로만 공백을 넣어 보정한다. */
+const fixBold = (md: string) => md.replace(/\*\*([^*\n]+?)\*\*(?=[가-힣A-Za-z0-9])/g, "**$1** ");
+
 function buildReportMd(scope: string, ai: string, model: string, rows: Course[]) {
   const k = A.kpis(rows);
   const stamp = new Date().toLocaleString("ko-KR");
@@ -304,7 +307,7 @@ export default function Dashboard() {
             </div>
             {ai.loading && <div className="loading">Gemini가 {ai.scope} 강의 현황을 분석하는 중입니다…</div>}
             {ai.error && <div className="err">{ai.error}</div>}
-            {ai.md && <div className="md"><ReactMarkdown>{ai.md}</ReactMarkdown></div>}
+            {ai.md && <div className="md"><ReactMarkdown>{fixBold(ai.md)}</ReactMarkdown></div>}
             <div className="actions">
               {ai.md && <button className="dl" onClick={downloadMd}>⬇ md 파일 다운로드</button>}
               {ai.error && <button className="dl" onClick={runAi}>다시 시도</button>}
