@@ -200,3 +200,29 @@ select, .tt-search { height: 48px; padding: 0 12px; border: 1px solid var(--line
   .tt-profile { grid-template-columns: 1fr; } .tt-kpis { grid-template-columns: repeat(2, 1fr); } .tt-kpis div:nth-child(3) { padding-left: 0; border-left: 0; } .tt-kpis div:nth-child(n+3) { border-top: 1px solid var(--line); }
   .tt-facts { grid-template-columns: 1fr; gap: 12px; }
 }
+
+/* ───────── 챗봇 (오른쪽 하단 마스코트) ───────── */
+.bot-fab { position: fixed; right: 24px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bot-fab img { display: block; mix-blend-mode: multiply; transition: transform .15s; } .bot-fab:hover img { transform: translateY(-3px); }
+.bot-hint { padding: 6px 12px; background: #fff; border: 1px solid var(--ink); font-size: 13px; font-weight: var(--w-bold); white-space: nowrap; }
+.bot { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: 396px; height: min(660px, calc(100vh - 48px)); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--ink); }
+.bot-head { display: grid; grid-template-columns: 44px 1fr 40px; gap: 12px; align-items: center; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--ink); }
+.bot-head img { display: block; } .bot-head b { display: block; font-size: 15px; letter-spacing: -0.02em; line-height: 1.3; } .bot-head span { font-size: 12px; color: var(--mute); }
+.bot-head button { height: 40px; text-align: center; color: var(--mute); font-size: 16px; } .bot-head button:hover { color: var(--ink); }
+.bot-body { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.bm { max-width: 92%; padding: 10px 14px; font-size: 14px; line-height: 1.65; border: 1px solid var(--line); background: #fff; }
+.bm p { margin: 0; } .bm p + p, .bm ul + p, .bm p + ul { margin-top: 6px; } .bm ul, .bm ol { margin: 4px 0; padding-left: 18px; } .bm li { margin: 2px 0; }
+.bm.bm-user { align-self: flex-end; background: var(--ink); color: #fff; border-color: var(--ink); }
+.bm.note { align-self: center; max-width: 100%; border: 0; background: none; color: var(--mute); font-size: 12.5px; text-align: center; padding: 2px 8px; }
+.bm.refusal { border-left: 3px solid var(--ink); }
+.bm.error { border-left: 3px solid #8a1c1c; } .bm.error b { display: block; color: #8a1c1c; margin-bottom: 2px; }
+.bot-sug { display: grid; gap: 6px; margin-top: 4px; }
+.bot-sug-label { font-size: 12px; color: var(--mute); font-weight: var(--w-bold); letter-spacing: 0.02em; }
+.bot-sug button { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ink); background: #fff; font-size: 14px; line-height: 1.45; }
+.bot-sug button:hover { background: var(--ink); color: #fff; } .bot-sug button i { font-style: normal; font-weight: var(--w-bold); color: var(--accent); } .bot-sug button:hover i { color: #fff; }
+.bot-foot { padding: 10px 12px 10px; border-top: 1px solid var(--line); background: #fff; }
+.bot-foot form { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .bot-foot input { height: 48px; padding: 0 12px; border: 1px solid var(--line); font: inherit; min-width: 0; }
+.bot-foot p { margin: 6px 0 0; font-size: 11.5px; color: var(--mute); } .bot-again { display: block; margin: 0 0 8px; font-size: 13px; }
+@media (max-width: 600px) {
+  .bot { right: 0; bottom: 0; width: 100%; height: 100%; border: 0; } .bot-fab { right: 12px; bottom: 12px; }
+}

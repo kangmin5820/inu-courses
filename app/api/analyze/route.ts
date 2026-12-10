@@ -1,49 +1,73 @@
 import { NextResponse } from "next/server";
+import { GeminiError, generate, type GeminiContent } from "../../../lib/gemini";
+import { ANALYSIS_SYSTEM, CHAT_SCHEMA, CHAT_SYSTEM, analysisPrompt, chatPrompt } from "../../../lib/prompts";
+import { allow } from "../../../lib/ratelimit";
 
 export const maxDuration = 60;
 
-/** 클라이언트가 보낸 집계 통계를 Gemini에 전달해 강의 현황 분석(마크다운)을 받아온다. 키는 서버에서만 사용한다. */
+/**
+ * Gemini 공용 엔드포인트. body.mode 로 역할을 구분한다.
+ *  - "analysis"(기본): 집계 통계 → 강의 현황 분석 보고서(마크다운)
+ *  - "chat": 현재 선택 범위의 데이터만 근거로 한 챗봇 답변(가드레일 적용)
+ * Gemini 호출·API 키는 lib/gemini.ts 한 곳에서만 다룬다.
+ */
 export async function POST(req: Request) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    return NextResponse.json({ error: "서버에 GEMINI_API_KEY가 설정되어 있지 않습니다." }, { status: 500 });
-  }
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
-
-  let stats: unknown;
+  let body: Record<string, unknown>;
   try {
-    stats = (await req.json()).stats;
+    body = await req.json();
   } catch {
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
   }
-  if (!stats) return NextResponse.json({ error: "통계 데이터가 없습니다." }, { status: 400 });
+  const mode = body.mode === "chat" ? "chat" : "analysis";
 
-  const prompt = `당신은 대학 교육과정 데이터 분석가입니다. 아래는 인천대학교 2026학년도 2학기 종합강의시간표에서 "${(stats as { scope?: string }).scope}" 범위를 집계한 JSON입니다.
-이 데이터만 근거로 한국어 마크다운 보고서를 작성하세요. 없는 수치를 지어내지 마세요.
-지표 정의: avgRate=강좌별 수강율(수강인원/정원)의 평균(%), nativeRate=원어강의(외국어로 진행되는 강의) 비율(%, 원격수업과 무관), enrolled=수강인원, byStartHour=수업 시작 시각별 강좌 수. 본문에는 JSON 필드명(영문 키)을 그대로 쓰지 말고 자연스러운 한국어로 풀어 쓰세요.
-
-보고서 구성(제목은 아래 문구 그대로 쓰고, 괄호 안 설명은 제목에 옮기지 말 것):
-# (범위) 강의 현황 분석
-## 1. 한눈에 보기   ← 핵심 수치 3~4줄
-## 2. 이수구분·수업방법·학점 구성
-## 3. 수강 현황   ← 수강율, 정원 충족/미달 강좌
-## 4. 시간표 특징   ← 요일·시간대
-## 5. 담당 교수 및 학과별 특징
-## 6. 시사점과 개선 제안   ← 3개 이내, 근거 포함
-
-JSON:
-${JSON.stringify(stats)}`;
-
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4 } }),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    return NextResponse.json({ error: `Gemini 오류(${res.status}): ${data?.error?.message ?? "알 수 없는 오류"}` }, { status: 502 });
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!allow(`${mode}:${ip}`, mode === "chat" ? 20 : 6, 60_000)) {
+    return NextResponse.json({ error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." }, { status: 429 });
   }
-  const text: string = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-  if (!text) return NextResponse.json({ error: "Gemini가 빈 응답을 반환했습니다." }, { status: 502 });
-  return NextResponse.json({ markdown: text, model });
+
+  try {
+    if (mode === "analysis") {
+      const stats = body.stats;
+      if (!stats) return NextResponse.json({ error: "통계 데이터가 없습니다." }, { status: 400 });
+      const { text, model } = await generate({
+        system: ANALYSIS_SYSTEM,
+        contents: [{ role: "user", parts: [{ text: analysisPrompt(stats) }] }],
+        temperature: 0.4,
+      });
+      return NextResponse.json({ markdown: text, model });
+    }
+
+    /* ───────── chat ───────── */
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const scope = typeof body.scope === "string" ? body.scope.slice(0, 60) : "전체";
+    const context = body.context;
+    if (!message || message.length > 300) {
+      return NextResponse.json({ error: "질문은 1~300자로 입력해 주세요." }, { status: 400 });
+    }
+    if (!context || JSON.stringify(context).length > 30_000) {
+      return NextResponse.json({ error: "데이터가 없거나 너무 큽니다." }, { status: 400 });
+    }
+    const history: GeminiContent[] = (Array.isArray(body.history) ? body.history : [])
+      .slice(-6)
+      .filter((h): h is { role: string; text: string } => !!h && typeof h.text === "string" && (h.role === "user" || h.role === "bot"))
+      .map((h) => ({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.text.slice(0, 800) }] }));
+
+    const { text, model } = await generate({
+      system: CHAT_SYSTEM,
+      contents: [...history, { role: "user", parts: [{ text: chatPrompt(scope, context, message) }] }],
+      temperature: 0.2,
+      jsonSchema: CHAT_SCHEMA,
+    });
+
+    let answer = text, offTopic = false;
+    try {
+      const j = JSON.parse(text);
+      answer = typeof j.answer === "string" ? j.answer : text;
+      offTopic = j.offTopic === true;
+    } catch { /* JSON이 아니면 원문을 그대로 답으로 쓴다 */ }
+    return NextResponse.json({ answer, offTopic, model });
+  } catch (e) {
+    if (e instanceof GeminiError) return NextResponse.json({ error: e.message }, { status: e.status });
+    return NextResponse.json({ error: "알 수 없는 오류가 발생했습니다." }, { status: 500 });
+  }
 }
