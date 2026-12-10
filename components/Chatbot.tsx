@@ -72,7 +72,7 @@ export default function Chatbot({ rows, scope }: { rows: Course[]; scope: string
       <button className="bot-fab" onClick={() => setOpen(true)} aria-label="INU 강의 도우미 열기">
         <span className="bot-hint">궁금한 게 있나요?</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/mascot.jpg" alt="" width={84} height={82} />
+        <img src="/mascot.png" alt="" width={63} height={96} />
       </button>
     );
   }
@@ -81,7 +81,7 @@ export default function Chatbot({ rows, scope }: { rows: Course[]; scope: string
     <section className="bot" role="dialog" aria-label="INU 강의 도우미">
       <header className="bot-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/mascot.jpg" alt="" width={44} height={43} />
+        <img src="/mascot.png" alt="" width={32} height={48} />
         <div><b>INU 강의 도우미</b><span>{scope} 데이터 기준</span></div>
         <button onClick={() => setOpen(false)} aria-label="닫기">✕</button>
       </header>

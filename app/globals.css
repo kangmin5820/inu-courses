@@ -226,3 +226,27 @@ select, .tt-search { height: 48px; padding: 0 12px; border: 1px solid var(--line
 @media (max-width: 600px) {
   .bot { right: 0; bottom: 0; width: 100%; height: 100%; border: 0; } .bot-fab { right: 12px; bottom: 12px; }
 }
+
+/* ───────── 마스코트: 챗봇 버튼 · 분석 로딩 연출 ───────── */
+.bot-fab img { mix-blend-mode: normal; height: 96px; width: auto; }
+.bot-head { grid-template-columns: 40px 1fr 40px; } .bot-head img { height: 48px; width: auto; }
+.hop { display: block; width: auto; height: 154px; transform-origin: 50% 100%; animation: hop 1.2s ease-in-out infinite; }
+@keyframes hop {
+  0%   { transform: translateY(0) rotate(-3deg) scale(1.04, 0.95); }
+  20%  { transform: translateY(-20px) rotate(-6deg) scale(0.97, 1.05); }
+  45%  { transform: translateY(-4px) rotate(3deg) scale(1, 1); }
+  65%  { transform: translateY(-16px) rotate(6deg) scale(0.97, 1.05); }
+  100% { transform: translateY(0) rotate(-3deg) scale(1.04, 0.95); }
+}
+.loader { display: grid; justify-items: center; gap: 28px; padding: 36px 0 12px; }
+.loader-stage { display: grid; justify-items: center; gap: 14px; min-height: 238px; align-content: end; }
+.speech { position: relative; padding: 12px 20px; background: #fff; border: 1px solid var(--ink); font-size: 17px; font-weight: var(--w-bold); letter-spacing: -0.02em; white-space: nowrap; animation: say .35s ease-out; }
+.speech::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px; background: #fff; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+@keyframes say { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.meter { width: min(520px, 100%); }
+.meter-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 8px; } .meter-top b { font-size: 20px; letter-spacing: -0.03em; }
+.meter-track { height: 16px; border: 1px solid var(--ink); background: #fff; }
+.meter-fill { height: 100%; background: var(--accent); transition-property: width; transition-timing-function: linear; }
+.meter p { margin: 10px 0 0; font-size: 13px; color: var(--mute); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .hop { animation: none; } .speech { animation: none; } .meter-fill { transition: none; } }
+@media (max-width: 600px) { .speech { white-space: normal; text-align: center; max-width: 92%; } .bot-fab img { height: 84px; } }

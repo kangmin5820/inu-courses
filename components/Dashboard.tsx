@@ -12,6 +12,7 @@ import * as A from "../lib/analytics";
 import { useTimetable } from "../lib/timetable";
 import { fixBold } from "../lib/md";
 import Chatbot from "./Chatbot";
+import AnalysisLoader from "./AnalysisLoader";
 
 const ACCENT = "#0e5a43";
 const INK = "#111111";
@@ -248,8 +249,8 @@ export default function Dashboard() {
   const [sel, setSel] = useState<Sel>({ college: null, department: null });
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
-  const [ai, setAi] = useState<{ open: boolean; loading: boolean; md: string; error: string | null; scope: string; model: string }>({
-    open: false, loading: false, md: "", error: null, scope: "", model: "",
+  const [ai, setAi] = useState<{ open: boolean; loading: boolean; md: string; error: string | null; scope: string; model: string; ready: { md: string; model: string } | null }>({
+    open: false, loading: false, md: "", error: null, scope: "", model: "", ready: null,
   });
 
   const tt = useTimetable(all);
@@ -279,7 +280,7 @@ export default function Dashboard() {
   const choose = (s: Sel) => { setSel(s); setMenu(false); };
 
   async function runAi() {
-    setAi({ open: true, loading: true, md: "", error: null, scope, model: "" });
+    setAi({ open: true, loading: true, md: "", error: null, scope, model: "", ready: null });
     try {
       const res = await fetch("/api/analyze", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -287,11 +288,16 @@ export default function Dashboard() {
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? "분석에 실패했습니다.");
-      setAi({ open: true, loading: false, md: buildReportMd(scope, j.markdown, j.model, rows), error: null, scope, model: j.model });
+      // 바로 결과를 보여 주지 않고, 로딩 연출이 막대를 100%까지 채운 뒤 commitAi 로 전환한다.
+      setAi((s) => ({ ...s, ready: { md: buildReportMd(scope, j.markdown, j.model, rows), model: j.model } }));
     } catch (e) {
       setAi((s) => ({ ...s, loading: false, error: (e as Error).message }));
     }
   }
+  const commitAi = useCallback(
+    () => setAi((s) => (s.ready ? { ...s, loading: false, md: s.ready.md, model: s.ready.model, ready: null } : s)),
+    []
+  );
   function downloadMd() {
     const blob = new Blob([ai.md], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a");
@@ -451,12 +457,7 @@ export default function Dashboard() {
               <div><div className="eyebrow">AI 강의 분석 · Gemini</div><h2>{ai.scope} 강의 현황</h2></div>
               <button className="ghost" onClick={() => setAi({ ...ai, open: false })}>닫기</button>
             </div>
-            {ai.loading && (
-              <div aria-busy="true">
-                <p className="status-line">{ai.scope} 범위의 강의 현황을 분석하고 있어요. 보통 20~30초 걸립니다.</p>
-                <div className="skel skel-line" /><div className="skel skel-line s" /><div className="skel skel-line" /><div className="skel skel-line" /><div className="skel skel-line s" />
-              </div>
-            )}
+            {ai.loading && <AnalysisLoader scope={ai.scope} finish={!!ai.ready} onFinish={commitAi} />}
             {ai.error && (
               <div className="errbox">
                 <h3>분석을 완료하지 못했어요</h3>
