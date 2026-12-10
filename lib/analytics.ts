@@ -119,6 +119,16 @@ export interface Tree {
   count: number;
   departments: { name: string; count: number }[];
 }
+
+/** 예시 대시보드의 사이드 메뉴 순서. 목록에 없는 대학은 뒤에 붙는다. */
+export const COLLEGE_ORDER = [
+  "교양", "인문대학", "자연과학대학", "사회과학대학", "글로벌정경대학", "공과대학", "정보기술대학",
+  "경영대학", "예술체육대학", "사범대학", "도시과학대학", "생명과학기술대학", "융합자유전공대학",
+  "단과대구분없음(법학)", "단과대구분없음",
+];
+const latinFirst = (n: string) => (/^[A-Za-z]/.test(n) ? 0 : 1);
+const orderOf = (c: string) => { const i = COLLEGE_ORDER.indexOf(c); return i < 0 ? 999 : i; };
+
 export function buildTree(rows: Course[]): Tree[] {
   const m = new Map<string, Map<string, number>>();
   rows.forEach((r) => {
@@ -130,9 +140,43 @@ export function buildTree(rows: Course[]): Tree[] {
     .map(([college, d]) => ({
       college,
       count: sum([...d.values()]),
-      departments: [...d].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, "ko")),
+      departments: [...d].map(([name, count]) => ({ name, count })).sort((a, b) => latinFirst(a.name) - latinFirst(b.name) || a.name.localeCompare(b.name, "ko")),
     }))
-    .sort((a, b) => a.college.localeCompare(b.college, "ko"));
+    .sort((a, b) => orderOf(a.college) - orderOf(b.college) || a.college.localeCompare(b.college, "ko"));
+}
+
+export interface DeptRow { department: string; courses: number; enrolled: number; avgRate: number }
+export function deptTable(rows: Course[]): DeptRow[] {
+  const m = new Map<string, Course[]>();
+  rows.forEach((r) => m.set(r.department, [...(m.get(r.department) ?? []), r]));
+  return [...m]
+    .map(([department, rs]) => { const k = kpis(rs); return { department, courses: rs.length, enrolled: k.enrolled, avgRate: k.avgRate }; })
+    .sort((a, b) => b.courses - a.courses);
+}
+
+export const rateOf = (r: Course) => (r.capacity > 0 ? Math.round((r.enrolled / r.capacity) * 1000) / 10 : 0);
+
+/** Gemini에 보낼 요약 통계(원본 행 전체가 아니라 집계값만 전달). */
+export function statsForAI(rows: Course[], scope: string) {
+  const k = kpis(rows);
+  return {
+    scope,
+    kpi: k,
+    courseType: byCourseType(rows),
+    avgEnrolledByType: avgEnrolledByType(rows),
+    method: byMethod(rows),
+    credits: byCredits(rows),
+    topProfessors: topProfessors(rows, 8),
+    professorCount: professorCount(rows),
+    byDay: byDay(rows),
+    byStartHour: byStartHour(rows),
+    colleges: collegeTable(rows, 15),
+    departments: deptTable(rows).slice(0, 15),
+    fullCourses: rows.filter((r) => r.capacity > 0 && r.enrolled >= r.capacity).length,
+    lowCourses: rows.filter((r) => r.capacity > 0 && r.enrolled / r.capacity < 0.5).length,
+    topEnrolled: [...rows].sort((a, b) => b.enrolled - a.enrolled).slice(0, 5)
+      .map((r) => ({ name: r.course_name, professor: r.professor, enrolled: r.enrolled, capacity: r.capacity })),
+  };
 }
 
 /** AI 강의 분석: 외부 API 없이, 현재 필터 결과에서 규칙 기반으로 핵심 통찰을 문장으로 만든다. */
