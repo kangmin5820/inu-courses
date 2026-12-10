@@ -119,8 +119,27 @@ function DetailTable({ rows }: { rows: Course[] }) {
   );
 }
 
-/** CommonMark는 "**강조**한글"처럼 닫는 ** 바로 뒤에 한글이 붙으면 강조로 인식하지 못한다. 화면 표시용으로만 공백을 넣어 보정한다. */
-const fixBold = (md: string) => md.replace(/\*\*([^*\n]+?)\*\*([가-힣A-Za-z0-9]?)/g, (_m, t, n) => `**${t}**${n ? " " + n : ""}`);
+/**
+ * CommonMark는 "**강조**한글", "수강률 ** 87.8%**"처럼 ** 주변 공백·글자 조합에서 강조를 인식하지 못한다.
+ * 줄 단위로 ** 기호 개수가 짝수일 때만 강조 구간을 다시 조립해 화면 표시용으로 보정한다(다운로드 파일은 원문 유지).
+ */
+const isWord = (c?: string) => !!c && /[가-힣A-Za-z0-9]/.test(c);
+function fixBold(md: string): string {
+  return md
+    .split("\n")
+    .map((line) => {
+      const parts = line.split("**");
+      if (parts.length < 3 || parts.length % 2 === 0) return line;
+      let out = parts[0];
+      for (let i = 1; i < parts.length; i += 2) {
+        const before = out.slice(-1);
+        const after = parts[i + 1]?.[0];
+        out += `${isWord(before) ? " " : ""}**${parts[i].trim()}**${isWord(after) ? " " : ""}${parts[i + 1] ?? ""}`;
+      }
+      return out;
+    })
+    .join("\n");
+}
 
 function buildReportMd(scope: string, ai: string, model: string, rows: Course[]) {
   const k = A.kpis(rows);
