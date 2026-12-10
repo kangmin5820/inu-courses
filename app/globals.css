@@ -13,7 +13,7 @@
 * { box-sizing: border-box; border-radius: 0; box-shadow: none; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
-  font-family: var(--font-inter), "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-family: Inter, "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   font-weight: var(--w-regular); line-height: 1.65; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
 }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }

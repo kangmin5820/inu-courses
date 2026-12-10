@@ -3,3 +3,5 @@ node_modules
 .env*.local
 db/courses.json
 .vercel
+tsconfig.tsbuildinfo
+*.tsbuildinfo
