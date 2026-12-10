@@ -96,6 +96,17 @@ const brief = (c: Course) => ({
   time: humanSlots(c) || "시간표 없음", room: roomsOf(c) || undefined, enrolled: c.enrolled, capacity: c.capacity, rate: A.rateOf(c),
 });
 
+/** 이수구분 × 학점 교차표. "3학점 전공핵심은 몇 개?" 같은 조합 질문에 답하기 위해 미리 센다. */
+function typeByCredits(rows: Course[]) {
+  const m: Record<string, Record<string, number>> = {};
+  rows.forEach((r) => {
+    const t = (m[r.course_type] ??= {});
+    const k = `${r.credits}학점`;
+    t[k] = (t[k] ?? 0) + 1;
+  });
+  return m;
+}
+
 /** AI 챗봇에 보낼 데이터: 집계 + 인기/여유 강좌 + 질문과 관련된 강좌. 범위 밖 데이터는 포함하지 않는다. */
 export function chatContext(rows: Course[], scope: string, message: string) {
   const r = ranked(rows);
@@ -103,6 +114,7 @@ export function chatContext(rows: Course[], scope: string, message: string) {
     ...A.statsForAI(rows, scope),
     popular: [...r].sort((a, b) => A.rateOf(b) - A.rateOf(a) || b.enrolled - a.enrolled).slice(0, 8).map(brief),
     roomy: [...r].sort((a, b) => A.rateOf(a) - A.rateOf(b)).slice(0, 8).map(brief),
+    typeByCredits: typeByCredits(rows),
     nightCourses: rows.filter((c) => (A.sessions(c)[0]?.hour ?? 0) >= 18).length,
     nativeCourses: rows.filter((c) => c.native_lang === "Y").length,
     relatedCourses: related(rows, message),
