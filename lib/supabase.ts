@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Course } from "./types";
+import type { Notice } from "./notices";
 
 export const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,4 +22,12 @@ export async function fetchAllCourses(): Promise<Course[]> {
     if (!data || data.length < size) break;
   }
   return all;
+}
+
+/** 공개 공지 목록. RLS 정책이 published = true 인 행만 돌려준다(헤드라인 → 최신순). */
+export async function fetchNotices(): Promise<Notice[]> {
+  const { data, error } = await supabase.from("notices").select("*")
+    .order("headline", { ascending: false }).order("notice_date", { ascending: false }).order("id", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Notice[];
 }

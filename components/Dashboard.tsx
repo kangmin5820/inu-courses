@@ -13,6 +13,7 @@ import { useTimetable } from "../lib/timetable";
 import { fixBold } from "../lib/md";
 import Chatbot from "./Chatbot";
 import AnalysisLoader from "./AnalysisLoader";
+import NoticeBoard from "./NoticeBoard";
 
 const ACCENT = "#0e5a43";
 const INK = "#111111";
@@ -344,13 +345,14 @@ export default function Dashboard() {
           ))}
         </div>
         <div className="side-foot num">전체 {tree.length}개 대학 · {deptTotal}개 학과(부)</div>
+        <Link href="/admin" className="admin-link" aria-label="관리자">admin</Link>
       </aside>
 
       <main className="main">
         <header className="topbar">
           <button className="menu-btn" onClick={() => setMenu(true)}>대학·학과 선택</button>
           <nav className="topnav" aria-label="섹션 이동">
-            <a href="#summary">요약</a><a href="#structure">구성</a><a href="#detail">상세 강좌</a><Link href="/timetable">시간표 만들기{tt.picked.length ? ` (${tt.picked.length})` : ""}</Link>
+            <a href="#notice">공지사항</a><a href="#summary">요약</a><a href="#detail">상세 강좌</a><Link href="/timetable">시간표 만들기{tt.picked.length ? ` (${tt.picked.length})` : ""}</Link>
           </nav>
           <button className="cta" disabled={!all || !rows.length} onClick={runAi}>AI 강의 분석</button>
         </header>
@@ -385,9 +387,13 @@ export default function Dashboard() {
             </div>
           )}
 
+          <Section no="01" id="notice" title="공지사항">
+            <NoticeBoard />
+          </Section>
+
           {all && (
             <>
-              <Section no="01" id="summary" title="요약">
+              <Section no="02" id="summary" title="요약">
                 <div className="kpis">
                   <div className="kpi"><span>총 강좌 수</span><strong>{k.total.toLocaleString()}개</strong></div>
                   <div className="kpi"><span>총 수강인원</span><strong>{k.enrolled.toLocaleString()}명</strong></div>
@@ -396,7 +402,7 @@ export default function Dashboard() {
                 </div>
               </Section>
 
-              <Section no="02" id="structure" title="교과목 구성">
+              <Section no="03" id="structure" title="교과목 구성">
                 <div className="cells">
                   <Cell2 title="이수구분별 강좌 수" sub="강좌가 많은 순서"><BarH data={A.byCourseType(rows)} unit="개" /></Cell2>
                   <Cell2 title="이수구분별 평균 수강인원" sub="강좌 하나당 평균, 많은 순서"><BarH data={A.avgEnrolledByType(rows)} unit="명" /></Cell2>
@@ -405,7 +411,7 @@ export default function Dashboard() {
                 </div>
               </Section>
 
-              <Section no="03" id="schedule" title="교수와 시간표">
+              <Section no="04" id="schedule" title="교수와 시간표">
                 <div className="cells">
                   <Cell2 title="담당 교수별 강좌 수 TOP 8" sub={`개설 강좌가 많은 교수진 · 전체 ${A.professorCount(rows)}명`}><BarH data={A.topProfessors(rows)} unit="개" /></Cell2>
                   <Cell2 title="요일별 강좌 분포" sub="시간표에 잡힌 요일 기준"><BarV data={A.byDay(rows)} unit="개" /></Cell2>
@@ -413,7 +419,7 @@ export default function Dashboard() {
                 </div>
               </Section>
 
-              <Section no="04" id="summary-table" title={sel.college ? `${sel.college} 학과별 강좌 분석 요약` : "대학별 강좌 분석 요약"}>
+              <Section no="05" id="summary-table" title={sel.college ? `${sel.college} 학과별 강좌 분석 요약` : "대학별 강좌 분석 요약"}>
                 <div className="scroll">
                   <table className="tbl">
                     <thead><tr><th>{sel.college ? "학과(부)" : "대학(원)"}</th><th>강좌 수</th><th className="r">수강인원 합계</th><th className="r">평균 수강율</th></tr></thead>
@@ -431,7 +437,7 @@ export default function Dashboard() {
                 </div>
               </Section>
 
-              <Section no="05" id="detail" title="상세 강좌 정보">
+              <Section no="06" id="detail" title="상세 강좌 정보">
                 <DetailTable rows={rows} tt={tt} />
               </Section>
             </>

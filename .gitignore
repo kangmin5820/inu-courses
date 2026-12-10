@@ -5,3 +5,6 @@ db/courses.json
 .vercel
 tsconfig.tsbuildinfo
 *.tsbuildinfo
+
+ADMIN_LOGIN.local.txt
+*.local.txt
