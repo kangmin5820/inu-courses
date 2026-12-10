@@ -120,7 +120,7 @@ function DetailTable({ rows }: { rows: Course[] }) {
 }
 
 /** CommonMark는 "**강조**한글"처럼 닫는 ** 바로 뒤에 한글이 붙으면 강조로 인식하지 못한다. 화면 표시용으로만 공백을 넣어 보정한다. */
-const fixBold = (md: string) => md.replace(/\*\*([^*\n]+?)\*\*(?=[가-힣A-Za-z0-9])/g, "**$1** ");
+const fixBold = (md: string) => md.replace(/\*\*([^*\n]+?)\*\*([가-힣A-Za-z0-9]?)/g, (_m, t, n) => `**${t}**${n ? " " + n : ""}`);
 
 function buildReportMd(scope: string, ai: string, model: string, rows: Course[]) {
   const k = A.kpis(rows);
